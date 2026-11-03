@@ -1,7 +1,7 @@
 %global package_speccommit dacf1f4f282ed41ef0e0706d2608be2a4f568533
 %global usver 2026.2.92
 %global xsver 2
-%global xsrel %{xsver}%{?xscount}%{?xshash}
+%global xsrel %{xsver}.1%{?xscount}%{?xshash}
 %define pkidir %{_sysconfdir}/pki
 %define catrustdir %{_sysconfdir}/pki/ca-trust
 %define classic_tls_bundle ca-bundle.crt
@@ -323,6 +323,11 @@ ln -s %{catrustdir}/extracted/pem/tls-ca-bundle.pem \
 ln -s %{catrustdir}/extracted/pem/tls-ca-bundle.pem \
     $RPM_BUILD_ROOT%{pkidir}/tls/certs/ca-certificates.crt
 
+# XCP-ng FTBFS fix (aligned to fedora)
+%clean
+/usr/bin/chmod u+w $RPM_BUILD_ROOT%{catrustdir}/extracted/pem/directory-hash
+rm -rf $RPM_BUILD_ROOT
+
 %pre
 if [ $1 -gt 1 ] ; then
   # Remove the old symlinks
@@ -455,6 +460,8 @@ fi
 
 %changelog
 * Tue Nov 03 2026 Philippe Coval <philippe.coval@vates.tech> - 2026.2.92-2.1 - WIP
+- Merge parts from ca-certificates-2026.2.92_v9.0.319-2.fc45
+  - Add clean directive to fix build from source
 - Drop XCP-ng downstream changes not needed anymore
 - Rebase on 2026.2.92-2
 - *** Upstream changelog ***
