@@ -463,9 +463,10 @@ fi
 
 
 %changelog
-* Tue Nov 03 2026 Philippe Coval <philippe.coval@vates.tech> - 2026.2.92-2.1 - WIP
+* Thu Nov 26 2026 Philippe Coval <philippe.coval@vates.tech> - 2026.2.92-2.1 - WIP
 - Merge parts from ca-certificates-2026.2.92_v9.0.319-2.fc45
   - Add clean directive to fix build from source
+  - Merge SOURCES/nssckbi.h 2026.2.92 to generate accurate comment
 - Drop XCP-ng downstream changes not needed anymore
   - remove-aaa-certificate-services.patch
   - remove-emsign-ecc-root-ca-g3.patch
