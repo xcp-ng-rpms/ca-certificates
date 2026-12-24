@@ -67,6 +67,9 @@ Source17: README.edk2
 Source18: README.src
 Source19: README.etcssl
 
+# XCP-ng's security fixes (rh addition not applied by xs)
+Patch2: SOURCES/remove-emsign-root-cs-ca-g3.patch
+
 BuildArch: noarch
 
 Requires(post): bash
@@ -103,11 +106,12 @@ mkdir %{name}/certs
 mkdir %{name}/certs/legacy-default
 mkdir %{name}/certs/legacy-disable
 mkdir %{name}/java
+cp %{SOURCE0} %{name}/certs/certdata.txt
+%patch -P 2 -p1 -d %{name}/certs
 
 %build
 pushd %{name}/certs
  pwd
- cp %{SOURCE0} .
  python3 %{SOURCE4} >c2p.log 2>c2p.err
 popd
 pushd %{name}
