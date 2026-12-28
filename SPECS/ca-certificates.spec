@@ -5,6 +5,8 @@
 %define pkidir %{_sysconfdir}/pki
 %define catrustdir %{_sysconfdir}/pki/ca-trust
 %define classic_tls_bundle ca-bundle.crt
+# XCP-ng: Preserve compatibility bundle file
+%define openssl_format_trust_bundle ca-bundle.trust.crt
 %define p11_format_bundle ca-bundle.trust.p11-kit
 %define legacy_default_bundle ca-bundle.legacy.default.crt
 %define legacy_disable_bundle ca-bundle.legacy.disable.crt
@@ -254,6 +256,10 @@ touch $RPM_BUILD_ROOT%{catrustdir}/extracted/pem/email-ca-bundle.pem
 chmod 444 $RPM_BUILD_ROOT%{catrustdir}/extracted/pem/email-ca-bundle.pem
 touch $RPM_BUILD_ROOT%{catrustdir}/extracted/pem/objsign-ca-bundle.pem
 chmod 444 $RPM_BUILD_ROOT%{catrustdir}/extracted/pem/objsign-ca-bundle.pem
+%if 0%{?openssl_format_trust_bundle:1}
+touch $RPM_BUILD_ROOT%{catrustdir}/extracted/openssl/%{openssl_format_trust_bundle}
+chmod 444 $RPM_BUILD_ROOT%{catrustdir}/extracted/openssl/%{openssl_format_trust_bundle}
+%endif
 touch $RPM_BUILD_ROOT%{catrustdir}/extracted/%{java_bundle}
 chmod 444 $RPM_BUILD_ROOT%{catrustdir}/extracted/%{java_bundle}
 touch $RPM_BUILD_ROOT%{catrustdir}/extracted/edk2/cacerts.bin
@@ -326,6 +332,10 @@ ln -s %{catrustdir}/extracted/pem/tls-ca-bundle.pem \
     $RPM_BUILD_ROOT%{pkidir}/tls/certs/%{classic_tls_bundle}
 ln -s %{catrustdir}/extracted/pem/tls-ca-bundle.pem \
     $RPM_BUILD_ROOT%{pkidir}/tls/certs/ca-certificates.crt
+%if 0%{?openssl_format_trust_bundle:1}
+ln -s %{catrustdir}/extracted/openssl/%{openssl_format_trust_bundle} \
+    $RPM_BUILD_ROOT%{pkidir}/tls/certs/%{openssl_format_trust_bundle}
+%endif
 
 # XCP-ng FTBFS fix (aligned to fedora)
 %clean
@@ -334,9 +344,6 @@ rm -rf $RPM_BUILD_ROOT
 
 %pre
 if [ $1 -gt 1 ] ; then
-  # Remove the old symlinks
-  rm -f %{pkidir}/tls/certs/ca-bundle.trust.crt
-
   # Upgrade or Downgrade.
   # If the classic filename is a regular file, then we are upgrading
   # from an old package and we will move it to an .rpmsave backup file.
@@ -368,6 +375,18 @@ if [ $1 -gt 1 ] ; then
       fi
     fi
   fi
+  %if 0%{?openssl_format_trust_bundle:1}
+  if ! test -e %{pkidir}/tls/certs/%{openssl_format_trust_bundle}.rpmsave; then
+    # no backup yet
+    if test -e %{pkidir}/tls/certs/%{openssl_format_trust_bundle}; then
+      # a file exists
+      if ! test -L %{pkidir}/tls/certs/%{openssl_format_trust_bundle}; then
+        # it's an old regular file, not a link
+        mv -f %{pkidir}/tls/certs/%{openssl_format_trust_bundle} %{pkidir}/tls/certs/%{openssl_format_trust_bundle}.rpmsave
+      fi
+    fi
+  fi
+  %endif
 fi
 
 
@@ -435,6 +454,9 @@ fi
 # symlinks for old locations
 %{pkidir}/tls/cert.pem
 %{pkidir}/tls/certs/%{classic_tls_bundle}
+%if 0%{?openssl_format_trust_bundle:1}
+%{pkidir}/tls/certs/%{openssl_format_trust_bundle}
+%endif
 %{pkidir}/tls/certs/ca-certificates.crt
 %{pkidir}/%{java_bundle}
 # Hybrid hash directory with bundle file for Debian compatibility
@@ -458,12 +480,16 @@ fi
 %ghost %{catrustdir}/extracted/pem/tls-ca-bundle.pem
 %ghost %{catrustdir}/extracted/pem/email-ca-bundle.pem
 %ghost %{catrustdir}/extracted/pem/objsign-ca-bundle.pem
+%if 0%{?openssl_format_trust_bundle:1}
+%ghost %{catrustdir}/extracted/openssl/%{openssl_format_trust_bundle}
+%endif
 %ghost %{catrustdir}/extracted/%{java_bundle}
 %ghost %{catrustdir}/extracted/edk2/cacerts.bin
 
 
 %changelog
-* Thu Nov 26 2026 Philippe Coval <philippe.coval@vates.tech> - 2026.2.92-2.1 - WIP
+* Mon Dec 28 2026 Philippe Coval <philippe.coval@vates.tech> - 2026.2.92-2.1
+- Re-introduce ca-bundle.trust.crt compatibility link
 - Merge parts from ca-certificates-2026.2.92_v9.0.319-2.fc45
   - Add clean directive to fix build from source
   - Merge SOURCES/nssckbi.h 2026.2.92 to generate accurate comment
